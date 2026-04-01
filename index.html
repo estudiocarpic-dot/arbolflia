@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Árbol de Decisiones Proyectivas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap');
+
+  :root {
+    --ink: #1a1410;
+    --bone: #f2ede6;
+    --dust: #d4c9b8;
+    --sage: #7a8c78;
+    --clay: #b05c3a;
+    --shadow: rgba(26,20,16,0.12);
+    --gold: #c4a15a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Jost', sans-serif;
+    background: var(--bone);
+    color: var(--ink);
+    min-height: 100vh;
+    font-weight: 300;
+  }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* INTRO */
+  #intro {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #intro::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 80%, rgba(122,140,120,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(176,92,58,0.1) 0%, transparent 50%);
+  }
+
+  .intro-content { position: relative; z-index: 1; max-width: 640px; }
+
+  .eyebrow {
+    font-family: 'Jost', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 32px;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(38px, 7vw, 64px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 24px;
+    letter-spacing: -0.5px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--clay);
+  }
+
+  .intro-desc {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #5a4f44;
+    margin-bottom: 48px;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .btn-primary {
+    display: inline-block;
+    padding: 16px 48px;
+    background: var(--ink);
+    color: var(--bone);
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-primary:hover { background: var(--clay); transform: translateY(-1px); }
+
+  .disclaimer {
+    margin-top: 40px;
+    font-size: 11px;
+    color: #998c7e;
+    line-height: 1.7;
+    border-top: 1px solid var(--dust);
+    padding-top: 24px;
+  }
+
+  /* HEADER BAR */
+  .level-header {
+    padding: 28px 48px 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .level-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--sage);
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 1px;
+    background: var(--dust);
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--clay);
+    transition: width 0.6s ease;
+  }
+
+  /* LEVEL SCREEN */
+  .level-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 32px 48px 48px;
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .level-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 300;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+  }
+
+  .level-subtitle {
+    font-size: 12px;
+    color: #8a7a6a;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .card {
+    background: white;
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(0.2,0,0,1);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 16px var(--shadow);
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(26,20,16,0.18);
+  }
+
+  .card-visual {
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-visual svg {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0; left: 0;
+  }
+
+  .card-body { padding: 20px 22px 24px; }
+
+  .card-letter {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--dust);
+    margin-bottom: 8px;
+  }
+
+  .card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 400;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #6a5e52;
+  }
+
+  /* FEEDBACK PANEL */
+  .feedback-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,20,16,0.72);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .feedback-overlay.active { display: flex; }
+
+  .feedback-panel {
+    background: var(--bone);
+    max-width: 680px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    animation: slideUp 0.4s cubic-bezier(0.2,0,0,1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-top {
+    padding: 40px 44px 32px;
+    border-bottom: 1px solid var(--dust);
+  }
+
+  .feedback-tag {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--clay);
+    margin-bottom: 12px;
+  }
+
+  .feedback-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 300;
+    line-height: 1.3;
+    margin-bottom: 20px;
+  }
+
+  .feedback-integrated {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #3a3028;
+    font-style: italic;
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  .feedback-sections {
+    padding: 32px 44px;
+    display: grid;
+    gap: 24px;
+  }
+
+  .feedback-section {
+    padding: 20px;
+    border-left: 2px solid var(--dust);
+    padding-left: 20px;
+  }
+
+  .feedback-section.neuro { border-color: var(--sage); }
+  .feedback-section.sistemic { border-color: var(--clay); }
+  .feedback-section.symbolic { border-color: var(--gold); }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .section-label.neuro { color: var(--sage); }
+  .section-label.sistemic { color: var(--clay); }
+  .section-label.symbolic { color: var(--gold); }
+
+  .section-text {
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: #4a3e34;
+  }
+
+  .btn-continue {
+    display: block;
+    width: calc(100% - 88px);
+    margin: 0 44px 40px;
+    padding: 16px;
+    background: var(--ink);
+    color: var(--bone);
+    font-family: 'Jost', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  .btn-continue:hover { background: var(--clay); }
+
+  /* PROFILE SCREEN */
+  #profile {
+    padding: 0;
+  }
+
+  .profile-hero {
+    background: var(--ink);
+    color: var(--bone);
+    padding: 80px 60px 64px;
+    text-align: center;
+  }
+
+  .profile-hero .eyebrow { color: var(--gold); opacity: 0.8; }
+  .profile-hero h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 300;
+    margin-bottom: 16px;
+    letter-spacing: -0.5px;
+  }
+
+  .profile-subtitle {
+    font-size: 13px;
+    color: rgba(242,237,230,0.6);
+    letter-spacing: 1px;
+  }
+
+  .profile-body {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 60px 48px;
+  }
+
+  .profile-section {
+    margin-bottom: 48px;
+    padding-bottom: 48px;
+    border-bottom: 1px solid var(--dust);
+  }
+
+  .profile-section:last-child { border-bottom: none; }
+
+  .profile-section-label {
+    font-size: 9px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 12px;
+  }
+
+  .profile-section h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 400;
+    margin-bottom: 16px;
+  }
+
+  .profile-section p {
+    font-size: 14.5px;
+    line-height: 1.85;
+    color: #4a3e34;
+  }
+
+  .highlight-box {
+    background: #f7f2eb;
+    border-left: 3px solid var(--clay);
+    padding: 20px 24px;
+    margin-top: 16px;
+  }
+
+  .highlight-box p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-style: italic;
+    color: var(--clay);
+  }
+
+  .path-summary {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .path-chip {
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 8px 16px;
+    background: white;
+    border: 1px solid var(--dust);
+    color: #6a5e52;
+  }
+
+  .btn-restart {
+    display: inline-block;
+    margin-top: 32px;
+    padding: 14px 40px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    font-family: 'Jost', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-restart:hover { background: var(--ink); color: var(--bone); }
+
+  @media (max-width: 700px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .level-screen, .feedback-sections, .feedback-top { padding-left: 24px; padding-right: 24px; }
+    .level-header { padding-left: 24px; padding-right: 24px; }
+    .btn-continue { width: calc(100% - 48px); margin-left: 24px; margin-right: 24px; }
+    .profile-body { padding: 40px 24px; }
+    .profile-hero { padding: 60px 24px 48px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ INTRO ============ -->
+<div id="intro" class="screen active">
+  <div class="intro-content">
+    <p class="eyebrow">Experiencia Proyectiva Sistémica</p>
+    <h1>Lo que elige<br>la mirada<br><em>antes que la mente</em></h1>
+    <p class="intro-desc">
+      Un recorrido de 6 niveles basado en neurociencia cognitiva, psicología sistémica y simbología arquetípica. Cada imagen que elegís activa patrones de procesamiento implícito que revelan dinámicas internas sin filtro racional.
+    </p>
+    <button class="btn-primary" id="btn-start">Comenzar el recorrido</button>
+    <p class="disclaimer">
+      Esta experiencia no constituye diagnóstico ni evaluación clínica.<br>
+      Las lecturas se expresan en lenguaje de posibilidad y apertura reflexiva.<br>
+      Diseñada para mayores de 18 años.
+    </p>
+  </div>
+</div>
+
+<!-- ============ LEVEL SCREEN ============ -->
+<div id="level-screen" class="screen">
+  <div class="level-header">
+    <span class="level-label" id="level-label">Nivel 1 · 6</span>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="level-screen">
+    <p class="level-subtitle" id="level-subtitle">Estado perceptivo actual</p>
+    <h2 class="level-title" id="level-title">¿Qué imagen detiene tu mirada?</h2>
+    <div class="cards-grid" id="cards-grid"></div>
+  </div>
+</div>
+
+<!-- ============ FEEDBACK OVERLAY ============ -->
+<div class="feedback-overlay" id="feedback-overlay">
+  <div class="feedback-panel">
+    <div class="feedback-top">
+      <p class="feedback-tag" id="fb-tag">Nivel 1 · Imagen A</p>
+      <h3 class="feedback-title" id="fb-title">Puente roto en la niebla</h3>
+      <p class="feedback-integrated" id="fb-integrated"></p>
+    </div>
+    <div class="feedback-sections">
+      <div class="feedback-section neuro">
+        <p class="section-label neuro">Neurociencia</p>
+        <p class="section-text" id="fb-neuro"></p>
+      </div>
+      <div class="feedback-section sistemic">
+        <p class="section-label sistemic">Lectura Sistémica</p>
+        <p class="section-text" id="fb-sistemic"></p>
+      </div>
+      <div class="feedback-section symbolic">
+        <p class="section-label symbolic">Dimensión Simbólica</p>
+        <p class="section-text" id="fb-symbolic"></p>
+      </div>
+    </div>
+    <button class="btn-continue" id="btn-continue">Continuar</button>
+  </div>
+</div>
+
+<!-- ============ PROFILE SCREEN ============ -->
+<div id="profile" class="screen">
+  <div class="profile-hero">
+    <p class="eyebrow">Perfil Integrador</p>
+    <h2 id="profile-axis-title">Eje dominante</h2>
+    <p class="profile-subtitle" id="profile-subtitle">Basado en tus 6 elecciones</p>
+  </div>
+  <div class="profile-body">
+    <div class="path-summary" id="path-summary"></div>
+    <div class="profile-section">
+      <p class="profile-section-label">Eje dominante</p>
+      <h3 id="p-axis"></h3>
+      <p id="p-axis-desc"></p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-section-label">Dinámica sistémica predominante</p>
+      <h3 id="p-systemic"></h3>
+      <p id="p-systemic-desc"></p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-section-label">Patrón neurocognitivo</p>
+      <h3 id="p-neuro"></h3>
+      <p id="p-neuro-desc"></p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-section-label">Conflicto interno principal</p>
+      <h3 id="p-conflict"></h3>
+      <p id="p-conflict-desc"></p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-section-label">Recurso disponible</p>
+      <h3 id="p-resource"></h3>
+      <p id="p-resource-desc"></p>
+    </div>
+    <div class="profile-section">
+      <p class="profile-section-label">Movimiento posible</p>
+      <h3 id="p-move"></h3>
+      <p id="p-move-desc"></p>
+      <div class="highlight-box">
+        <p id="p-move-phrase"></p>
+      </div>
+    </div>
+    <button class="btn-restart" id="btn-restart-final">Iniciar nuevo recorrido</button>
+  </div>
+</div>
+
+<script>
+// =============================================
+// DATA STRUCTURE
+// =============================================
+
+const TREE = [
+  // LEVEL 1 — Estado perceptivo actual
+  {
+    level: 1,
+    subtitle: "Estado perceptivo actual",
+    title: "¿Qué imagen te detiene primero?",
+    options: [
+      {
+        id: "1A",
+        letter: "A",
+        name: "El campo abierto",
+        desc: "Llanura extensa bajo cielo claro. Sin referencias cercanas. Horizonte lejano e indefinido.",
+        axis: "apertura",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="sky1A" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b8cfe0"/><stop offset="100%" stop-color="#dceaf0"/></linearGradient>
+          <linearGradient id="land1A" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a8b890"/><stop offset="100%" stop-color="#8a9a72"/></linearGradient></defs>
+          <rect width="300" height="140" fill="url(#sky1A)"/>
+          <ellipse cx="150" cy="140" rx="300" ry="60" fill="url(#land1A)"/>
+          <rect x="0" y="135" width="300" height="65" fill="#8a9a72"/>
+          <ellipse cx="60" cy="44" rx="30" ry="18" fill="rgba(255,255,255,0.5)"/>
+          <ellipse cx="220" cy="36" rx="40" ry="16" fill="rgba(255,255,255,0.45)"/>
+          <line x1="150" y1="140" x2="150" y2="200" stroke="#6a7a52" stroke-width="1" opacity="0.4"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 1 · A — El campo abierto",
+          title: "Apertura perceptiva ante lo indeterminado",
+          integrated: "Elegir lo vasto y sin contornos podría indicar una disposición a la exploración, o bien un estado interno donde los límites propios aún no están del todo establecidos. El horizonte que no llega habla tanto de libertad como de búsqueda.",
+          neuro: "El sesgo atencional hacia espacios amplios y sin obstáculos visuales suele asociarse con procesamiento orientado a la expansión, característico de estados donde el sistema nervioso no está en alerta alta. La atención dispersa en amplitud —en lugar de focalizarse— puede indicar tanto apertura genuina como una forma de evasión de estímulos más concentrados.",
+          sistemic: "Desde la mirada sistémica, la preferencia por lo abierto podría estar vinculada con una dificultad para ocupar el propio lugar dentro del sistema familiar: quedarse en el campo, sin raíces visibles, sin árbol genealógico cercano. También podría reflejar un movimiento de salida, un alejamiento de dinámicas que pesan. La pregunta que abre es: ¿para quién se necesita tanto espacio?",
+          symbolic: "El arquetipo del campo abierto evoca al Buscador y al Peregrino. Es el espacio antes del camino, la potencialidad sin forma. Simbólicamente, el horizonte inalcanzable representa el deseo que se mueve antes que la acción. No hay sombra, no hay refugio: todo está expuesto."
+        }
+      },
+      {
+        id: "1B",
+        letter: "B",
+        name: "La puerta entreabierta",
+        desc: "Umbral de madera oscura, levemente abierto. Luz cálida filtrándose desde el interior. El exterior permanece en sombra.",
+        axis: "bloqueo",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="bg1B" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2a2018"/><stop offset="100%" stop-color="#1a1208"/></linearGradient>
+          <radialGradient id="glow1B" cx="58%" cy="50%" r="40%"><stop offset="0%" stop-color="#e8c870" stop-opacity="0.9"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
+          <rect width="300" height="200" fill="url(#bg1B)"/>
+          <rect width="300" height="200" fill="url(#glow1B)"/>
+          <rect x="60" y="10" width="140" height="180" rx="4" fill="#3a2810"/>
+          <rect x="65" y="15" width="130" height="170" rx="2" fill="#2a1e0c"/>
+          <rect x="170" y="15" width="35" height="170" fill="#e8c050" opacity="0.85"/>
+          <rect x="165" y="15" width="8" height="170" fill="#4a3018"/>
+          <circle cx="168" cy="102" r="5" fill="#c4a020"/>
+          <rect x="0" y="0" width="60" height="200" fill="#1a1208" opacity="0.9"/>
+          <rect x="200" y="0" width="100" height="200" fill="#1a1208" opacity="0.9"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 1 · B — La puerta entreabierta",
+          title: "Umbral: el lugar del entre",
+          integrated: "Detenerse en la puerta que no está del todo abierta ni cerrada podría señalar un estado de transición consciente o inconsciente. Hay algo que atrae desde adentro, y algo que aún retiene afuera. Este umbral es también un estado interno.",
+          neuro: "La atención hacia el punto de mayor contraste —la ranura iluminada— activa el sesgo perceptivo hacia el peligro o la promesa. El cerebro procesa esta imagen como información incompleta, lo que genera una respuesta de anticipación. Elegir este estímulo puede indicar un sistema nervioso en modo de evaluación: ¿es seguro cruzar?",
+          sistemic: "La puerta entreabierta es una imagen poderosa en términos sistémicos: podría representar el umbral entre el sistema de origen y un lugar propio aún no habitado. También puede resonar con exclusiones o secretos del sistema —algo que se intuye pero no se nombra del todo. La luz interior podría estar indicando un recurso o una información que el sistema no ha autorizado a tomar completamente.",
+          symbolic: "Simbólicamente, la puerta es el arquetipo del Umbral, presente en todos los ritos de paso. No estar dentro ni fuera es la posición del iniciado: ya no pertenece al lugar de origen pero todavía no ha cruzado. La oscuridad exterior no es amenaza; es el contenedor del camino por recorrer."
+        }
+      },
+      {
+        id: "1C",
+        letter: "C",
+        name: "El peso sobre los hombros",
+        desc: "Figura humana de espaldas, cargando un fardo voluminoso en un sendero. La figura se inclina levemente hacia adelante.",
+        axis: "carga",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="sky1C" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8a9aaa"/><stop offset="100%" stop-color="#c0c8d0"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#sky1C)"/>
+          <rect x="0" y="155" width="300" height="45" fill="#6a7060"/>
+          <ellipse cx="150" cy="155" rx="300" ry="20" fill="#7a8070"/>
+          <!-- path -->
+          <ellipse cx="150" cy="168" rx="30" ry="8" fill="#5a6050"/>
+          <!-- figure -->
+          <ellipse cx="150" cy="130" rx="12" ry="14" fill="#4a4038"/>
+          <circle cx="150" cy="114" r="8" fill="#5a4e42"/>
+          <!-- bundle -->
+          <ellipse cx="150" cy="104" rx="18" ry="14" fill="#8a7458"/>
+          <ellipse cx="150" cy="100" rx="16" ry="10" fill="#9a8468"/>
+          <line x1="138" y1="110" x2="162" y2="110" stroke="#6a5a48" stroke-width="2"/>
+          <line x1="138" y1="106" x2="162" y2="106" stroke="#6a5a48" stroke-width="1.5" opacity="0.6"/>
+          <!-- arms down -->
+          <line x1="142" y1="128" x2="134" y2="148" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+          <line x1="158" y1="128" x2="166" y2="148" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+          <!-- legs -->
+          <line x1="146" y1="142" x2="142" y2="162" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <line x1="154" y1="142" x2="158" y2="162" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 1 · C — El peso sobre los hombros",
+          title: "El cuerpo que carga lo que no eligió",
+          integrated: "Detenerse en quien lleva algo pesado sugiere una resonancia inmediata con el estado propio. El cuerpo reconoce la imagen porque conoce esa postura. La pregunta no es si se carga, sino qué se está llevando y de quién es originalmente ese peso.",
+          neuro: "La identificación con figuras en postura de esfuerzo activa el sistema de neuronas espejo: el cerebro simula internamente la sensación corporal representada. Esto implica que quien elige esta imagen posiblemente porta una carga muscular o postural crónica, o bien tiene alta sensibilidad empática hacia el sufrimiento ajeno. El sesgo atencional hacia la sobrecarga indica familiaridad con ese estado.",
+          sistemic: "Desde Hellinger, la carga visible sobre los hombros es una metáfora directa de las lealtades invisibles: llevar lo que pertenece a alguien del sistema —un abuelo, un padre, alguien excluido. La inclinación del cuerpo es la postura sistémica de quien porta destinos ajenos sin saberlo. El movimiento posible comienza por reconocer de quién es realmente ese fardo.",
+          symbolic: "El arquetipo aquí es el de Atlas, quien sostiene el mundo, o del portador de linaje. No es debilidad: hay una dignidad en esta figura. Pero el símbolo también advierte: el héroe que carga solo pierde de vista el camino. La carga bien llevada necesita destino consciente."
+        }
+      }
+    ]
+  },
+
+  // LEVEL 2 — Relación con el entorno
+  {
+    level: 2,
+    subtitle: "Relación con el entorno",
+    title: "¿Cuál de estas escenas te resulta más familiar?",
+    options: [
+      {
+        id: "2A",
+        letter: "A",
+        name: "El árbol solo en la tormenta",
+        desc: "Árbol robusto en campo abierto durante una tormenta. Las ramas se doblan violentamente. Las raíces permanecen.",
+        axis: "resistencia",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="storm" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0%" stop-color="#484060"/><stop offset="100%" stop-color="#6a6080"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#storm)"/>
+          <line x1="20" y1="0" x2="80" y2="200" stroke="rgba(200,210,230,0.15)" stroke-width="1"/>
+          <line x1="60" y1="0" x2="120" y2="200" stroke="rgba(200,210,230,0.12)" stroke-width="1"/>
+          <line x1="100" y1="0" x2="160" y2="200" stroke="rgba(200,210,230,0.1)" stroke-width="1"/>
+          <rect x="0" y="165" width="300" height="35" fill="#3a3828"/>
+          <rect x="142" y="80" width="16" height="90" rx="4" fill="#4a3e28"/>
+          <!-- branches bent left -->
+          <path d="M 150 90 Q 100 60 60 40" stroke="#3a3020" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M 145 100 Q 90 80 50 90" stroke="#3a3020" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M 150 110 Q 110 95 80 80" stroke="#3a3020" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- foliage mass -->
+          <ellipse cx="95" cy="55" rx="45" ry="30" fill="#2a3e20" opacity="0.8"/>
+          <ellipse cx="70" cy="75" rx="35" ry="25" fill="#304828" opacity="0.7"/>
+          <!-- roots visible -->
+          <path d="M 142 168 Q 120 175 105 170" stroke="#4a3e28" stroke-width="4" fill="none"/>
+          <path d="M 158 168 Q 180 178 195 172" stroke="#4a3e28" stroke-width="4" fill="none"/>
+          <path d="M 150 168 Q 150 185 145 190" stroke="#4a3e28" stroke-width="3" fill="none"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 2 · A — El árbol en la tormenta",
+          title: "La fuerza que resiste sin moverse",
+          integrated: "Reconocerse en el árbol que se dobla pero no cae podría indicar una relación con el entorno basada en la resistencia activa. El sistema aprende a soportar antes que a adaptarse o retirarse. Las raíces son el recurso; la pregunta es si ese anclaje viene de lo propio o de lo heredado.",
+          neuro: "La elección de una imagen de resistencia bajo presión activa los circuitos de resiliencia y respuesta al estrés. Neurológicamente, quien se identifica con este patrón puede tener un umbral alto de activación del sistema de amenaza, lo que se traduce en capacidad de aguante sostenido —pero también en dificultad para soltar o pedir ayuda. El sesgo hacia la figura solitaria bajo presión puede indicar hiperanatomía de control.",
+          sistemic: "Desde el enfoque sistémico, el árbol que resiste solo puede estar ocupando el lugar de quien en el sistema original fue el que "aguantó todo". Podría haber una identificación con un ancestro fuerte y silencioso, o una lealtad invisible a no mostrarse vulnerable. El orden sistémico propone que cada uno cargue sólo su propio viento.",
+          symbolic: "El árbol es el Axis Mundi: el eje entre lo terrestre y lo celestial. Sus raíces son el linaje; su copa, lo que da al mundo. La tormenta no es el enemigo: es el rito de prueba que define al árbol maduro. Simbólicamente, resistir la tormenta sin quebrarse es una muestra de que las raíces son reales."
+        }
+      },
+      {
+        id: "2B",
+        letter: "B",
+        name: "El muro y el jardín detrás",
+        desc: "Pared de piedra alta que ocupa casi todo el plano. Por encima asoman ramas florecidas. El jardín solo se intuye.",
+        axis: "defensa",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9a8e7e"/><stop offset="100%" stop-color="#7a6e5e"/></linearGradient></defs>
+          <rect width="300" height="200" fill="#c8bfb0"/>
+          <!-- wall texture -->
+          <rect width="300" height="200" fill="url(#wall)"/>
+          <!-- stone blocks -->
+          <rect x="0" y="40" width="300" height="160" fill="#8a7e6e"/>
+          <line x1="0" y1="60" x2="300" y2="60" stroke="#7a6e5e" stroke-width="1.5"/>
+          <line x1="0" y1="80" x2="300" y2="80" stroke="#7a6e5e" stroke-width="1.5"/>
+          <line x1="0" y1="100" x2="300" y2="100" stroke="#7a6e5e" stroke-width="1.5"/>
+          <line x1="0" y1="120" x2="300" y2="120" stroke="#7a6e5e" stroke-width="1.5"/>
+          <line x1="40" y1="40" x2="40" y2="60" stroke="#7a6e5e" stroke-width="1"/>
+          <line x1="100" y1="40" x2="100" y2="60" stroke="#7a6e5e" stroke-width="1"/>
+          <line x1="180" y1="40" x2="180" y2="60" stroke="#7a6e5e" stroke-width="1"/>
+          <line x1="260" y1="40" x2="260" y2="60" stroke="#7a6e5e" stroke-width="1"/>
+          <line x1="70" y1="60" x2="70" y2="80" stroke="#7a6e5e" stroke-width="1"/>
+          <line x1="150" y1="60" x2="150" y2="80" stroke="#7a6e5e" stroke-width="1"/>
+          <line x1="230" y1="60" x2="230" y2="80" stroke="#7a6e5e" stroke-width="1"/>
+          <!-- branches over wall -->
+          <path d="M 60 40 Q 40 20 20 10" stroke="#5a4830" stroke-width="5" fill="none"/>
+          <path d="M 120 40 Q 110 15 95 0" stroke="#5a4830" stroke-width="4" fill="none"/>
+          <path d="M 200 40 Q 210 10 230 0" stroke="#5a4830" stroke-width="6" fill="none"/>
+          <path d="M 250 40 Q 265 20 280 5" stroke="#5a4830" stroke-width="4" fill="none"/>
+          <!-- blossoms -->
+          <circle cx="18" cy="8" r="10" fill="#e8b0b8" opacity="0.85"/>
+          <circle cx="32" cy="4" r="8" fill="#f0c0c8" opacity="0.8"/>
+          <circle cx="92" cy="-2" r="12" fill="#e8b0b8" opacity="0.85"/>
+          <circle cx="225" cy="-2" r="14" fill="#f0b8c0" opacity="0.85"/>
+          <circle cx="244" cy="5" r="9" fill="#e8b8c0" opacity="0.8"/>
+          <circle cx="278" cy="2" r="11" fill="#f0c0c8" opacity="0.8"/>
+          <!-- moss on wall -->
+          <rect x="0" y="40" width="300" height="6" fill="#6a7858" opacity="0.3"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 2 · B — El muro y el jardín",
+          title: "Lo que florece detrás de la protección",
+          integrated: "Elegir el muro con el jardín oculto podría señalar una relación con el entorno marcada por la protección como estrategia central. Hay algo valioso adentro que se cuida con distancia. La pregunta sistémica es: ¿quién construyó primero ese muro?",
+          neuro: "Los muros perceptivos —físicos o simbólicos— generan en el observador un estado de evaluación de seguridad antes que de exploración. Esta elección puede indicar un sistema nervioso entrenado en la vigilancia de fronteras: se percibe el entorno como potencialmente invasivo. Neurológicamente, la amígdala procesa el muro antes que las flores: la defensa precede al placer.",
+          sistemic: "En términos sistémicos, el muro puede representar las distancias establecidas dentro de un sistema familiar para proteger algo que fue herido. Hay sistemas que aprendieron a sobrevivir cerrándose. La belleza que crece detrás del muro —el jardín— podría ser el amor o el potencial que existe pero no circula libremente. La pregunta de Hellinger sería: ¿a quién se excluye cuando se cierra el muro?",
+          symbolic: "El muro es el arquetipo de la Fortaleza: protege pero también encierra. El jardín que florece aún en la clausura es el símbolo de la vida que insiste. Las ramas que se asoman por encima del muro son el movimiento del alma que no puede contenerse del todo. El arquetipo señala que lo que más se cuida es también lo más vivo."
+        }
+      },
+      {
+        id: "2C",
+        letter: "C",
+        name: "El río y las dos orillas",
+        desc: "Río ancho en calma. Orilla izquierda boscosa y oscura. Orilla derecha abierta y luminosa. El agua separa ambos mundos.",
+        axis: "adaptacion",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="river" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6090a8"/><stop offset="100%" stop-color="#4878a0"/></linearGradient>
+            <linearGradient id="dark-bank" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2a3820"/><stop offset="100%" stop-color="#384828"/></linearGradient>
+            <linearGradient id="light-bank" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b8c890"/><stop offset="100%" stop-color="#d8e8a8"/></linearGradient>
+          </defs>
+          <!-- dark bank left -->
+          <rect x="0" y="0" width="90" height="200" fill="url(#dark-bank)"/>
+          <!-- trees left -->
+          <rect x="15" y="40" width="8" height="80" fill="#1a2810"/>
+          <ellipse cx="19" cy="38" rx="16" ry="20" fill="#2a3818"/>
+          <rect x="40" y="55" width="7" height="65" fill="#1a2810"/>
+          <ellipse cx="43" cy="53" rx="14" ry="18" fill="#243018"/>
+          <rect x="65" y="48" width="8" height="72" fill="#1a2810"/>
+          <ellipse cx="69" cy="46" rx="15" ry="19" fill="#283418"/>
+          <!-- river -->
+          <rect x="90" y="0" width="120" height="200" fill="url(#river)"/>
+          <!-- water ripples -->
+          <ellipse cx="150" cy="60" rx="40" ry="4" fill="rgba(255,255,255,0.12)"/>
+          <ellipse cx="130" cy="100" rx="30" ry="3" fill="rgba(255,255,255,0.1)"/>
+          <ellipse cx="170" cy="140" rx="35" ry="3" fill="rgba(255,255,255,0.1)"/>
+          <ellipse cx="150" cy="170" rx="25" ry="2" fill="rgba(255,255,255,0.08)"/>
+          <!-- reflection -->
+          <rect x="90" y="0" width="120" height="200" fill="rgba(60,80,120,0.2)"/>
+          <!-- light bank right -->
+          <rect x="210" y="0" width="90" height="200" fill="url(#light-bank)"/>
+          <ellipse cx="240" cy="80" rx="25" ry="15" fill="#a8c070" opacity="0.6"/>
+          <ellipse cx="270" cy="50" rx="20" ry="12" fill="#b8c878" opacity="0.5"/>
+          <circle cx="255" cy="30" r="18" fill="#e8e090" opacity="0.4"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 2 · C — El río y las dos orillas",
+          title: "El que observa desde el agua",
+          integrated: "Elegir la imagen del río que separa dos mundos podría indicar una familiaridad con el estado de estar entre: entre lo conocido y lo nuevo, entre lo oscuro y lo luminoso. Esta posición tiene la sabiduría del observador, y el riesgo de no llegar nunca a ninguna orilla.",
+          neuro: "El cerebro procesa la bisección visual —dos campos opuestos con un espacio neutro entre ellos— como una situación de evaluación de opciones. Quien elige esta imagen puede tener una alta actividad en los circuitos de deliberación y comparación. Neurológicamente, puede indicar dificultad para tomar decisiones irreversibles o una preferencia por mantener las opciones abiertas.",
+          sistemic: "En términos sistémicos, el río que divide puede representar la posición de quien en su familia tuvo que mediar entre dos sistemas, dos mundos, dos generaciones en conflicto. El mediador sistémico pierde su propio lugar al ocuparse de sostener el puente. La pregunta de Hellinger es: ¿quién está a cada orilla, y qué movimiento hacia el propio lugar es posible?",
+          symbolic: "El río es el arquetipo del umbral y del tiempo. Heráclito dijo que no se entra dos veces al mismo río: el agua que separa también transforma. Quien está en el agua entre dos orillas está en el tiempo del cambio. El símbolo invita a elegir orilla —no por rendición, sino por acto soberano de pertenencia."
+        }
+      }
+    ]
+  },
+
+  // LEVEL 3 — Posicionamiento interno
+  {
+    level: 3,
+    subtitle: "Posicionamiento interno",
+    title: "¿Cuál de estas figuras reconocés más en vos?",
+    options: [
+      {
+        id: "3A",
+        letter: "A",
+        name: "La figura en el centro de la sala",
+        desc: "Persona de pie en el centro de un espacio amplio. El espacio está vacío. Ella es el punto focal de la sala.",
+        axis: "control",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8e0d4"/><stop offset="100%" stop-color="#d0c8bc"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#room)"/>
+          <!-- floor perspective -->
+          <polygon points="0,200 300,200 240,110 60,110" fill="#c8bfb0"/>
+          <!-- walls -->
+          <polygon points="0,200 60,110 60,0 0,0" fill="#d8d0c4"/>
+          <polygon points="300,200 240,110 240,0 300,0" fill="#ccc4b8"/>
+          <!-- back wall -->
+          <rect x="60" y="0" width="180" height="110" fill="#e0d8cc"/>
+          <!-- window on back wall -->
+          <rect x="115" y="20" width="70" height="50" fill="#b8d0e0" opacity="0.7"/>
+          <line x1="150" y1="20" x2="150" y2="70" stroke="#a0b8c8" stroke-width="1.5"/>
+          <line x1="115" y1="45" x2="185" y2="45" stroke="#a0b8c8" stroke-width="1.5"/>
+          <!-- figure center -->
+          <line x1="150" y1="150" x2="144" y2="170" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+          <line x1="150" y1="150" x2="156" y2="170" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+          <rect x="143" y="125" width="14" height="28" rx="3" fill="#5a5048"/>
+          <line x1="143" y1="130" x2="132" y2="145" stroke="#4a4038" stroke-width="3" stroke-linecap="round"/>
+          <line x1="157" y1="130" x2="168" y2="145" stroke="#4a4038" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="150" cy="118" r="9" fill="#6a5e52"/>
+          <!-- shadow on floor -->
+          <ellipse cx="150" cy="172" rx="18" ry="5" fill="rgba(50,40,30,0.2)"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 3 · A — La figura en el centro",
+          title: "El que sostiene el espacio",
+          integrated: "Reconocerse en quien ocupa el centro de la sala podría indicar una orientación interna hacia el control del entorno, o bien una dificultad para descansar en el margen. Estar en el centro es también ser visto: ¿se elige ese lugar o se hereda?",
+          neuro: "El posicionamiento central activa los circuitos de agencia y control ejecutivo. Neurológicamente, la preferencia por el centro del espacio puede correlacionar con alta necesidad de control situacional, o bien con una identidad que se construye en relación directa con el entorno: soy lo que puedo organizar. El sistema nervioso en este modo tiene alta actividad prefrontal pero también puede generar fatiga de control crónica.",
+          sistemic: "En el sistema familiar, quien ocupa el centro del espacio está muchas veces realizando una función sistémica: el que une, el que media, el que hace que todo funcione. Esta posición puede ser resultado de haber asumido tempranamente un rol parental o de responsabilidad en el sistema. La pregunta de Hellinger es: ¿quién debería estar en ese centro, y qué pasa cuando finalmente uno puede salir del centro?",
+          symbolic: "El centro es el arquetipo del Rey o la Reina: no por poder sobre los otros, sino por responsabilidad sobre el espacio. Pero también es el lugar del Sacrificio: el que sostiene todo no puede moverse. El símbolo invita a preguntarse si el centro es un trono o una trampa."
+        }
+      },
+      {
+        id: "3B",
+        letter: "B",
+        name: "La figura en el umbral de la salida",
+        desc: "Persona parada en el límite de un espacio interior, mirando hacia afuera. Un pie dentro, uno afuera. La decisión no está tomada.",
+        axis: "evitacion",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="inside" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#d0c8bc"/><stop offset="100%" stop-color="#b8b0a4"/></linearGradient>
+            <linearGradient id="outside3B" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a8c890"/><stop offset="100%" stop-color="#c8e0a8"/></linearGradient>
+          </defs>
+          <!-- inside -->
+          <rect x="0" y="0" width="160" height="200" fill="url(#inside)"/>
+          <!-- outside -->
+          <rect x="160" y="0" width="140" height="200" fill="url(#outside3B)"/>
+          <!-- door frame -->
+          <rect x="120" y="0" width="10" height="200" fill="#4a3820"/>
+          <rect x="165" y="0" width="10" height="200" fill="#4a3820"/>
+          <rect x="120" y="0" width="55" height="10" fill="#4a3820"/>
+          <!-- figure in threshold -->
+          <circle cx="148" cy="90" r="9" fill="#5a4e42"/>
+          <rect x="141" y="98" width="14" height="30" rx="3" fill="#6a5e52"/>
+          <line x1="141" y1="103" x2="130" y2="118" stroke="#5a4e42" stroke-width="3" stroke-linecap="round"/>
+          <line x1="155" y1="103" x2="166" y2="118" stroke="#5a4e42" stroke-width="3" stroke-linecap="round"/>
+          <!-- one foot inside, one outside -->
+          <line x1="145" y1="128" x2="138" y2="155" stroke="#5a4e42" stroke-width="4" stroke-linecap="round"/>
+          <line x1="149" y1="128" x2="158" y2="155" stroke="#5a4e42" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="138" cy="157" rx="7" ry="3" fill="#4a4038"/>
+          <ellipse cx="158" cy="157" rx="7" ry="3" fill="#5a8040"/>
+          <!-- light from outside -->
+          <rect x="160" y="0" width="5" height="200" fill="rgba(255,240,200,0.3)"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 3 · B — El umbral de salida",
+          title: "Entre quedarse y partir",
+          integrated: "La figura en el umbral con un pie dentro y uno fuera podría señalar un estado interno de evitación de lo definitivo. No es indecisión por falta de claridad: podría ser una protección aprendida frente a lo irrevocable. Salir del todo implica renunciar a algo —y ese algo podría tener nombre sistémico.",
+          neuro: "La evitación de la acción definitiva está asociada con la activación del eje hipotálamo-hipofisario-adrenal: el sistema de estrés se activa ante lo que se percibe como irreversible. Neurológicamente, quedarse en el umbral es la estrategia del cerebro que no confía en el resultado de cruzar. Puede indicar experiencias previas donde las decisiones irreversibles tuvieron consecuencias dolorosas.",
+          sistemic: "Desde la perspectiva de Hellinger, quien no puede salir del todo podría estar retenido por una lealtad invisible a alguien del sistema que nunca pudo irse, que fue dejado atrás, o que pagó un costo muy alto por partir. El umbral eterno es, en ocasiones, la forma de acompañar a quien no pudo cruzar. El movimiento de amor sistémico sería: partir con su bendición.",
+          symbolic: "Jano, el dios de los umbrales, tiene dos caras: una mira el pasado, otra el futuro. La figura en el umbral encarna este arquetipo. No es un estado de fracaso: es el momento de máxima tensión creativa. El símbolo dice: el umbral no está hecho para vivir en él, sino para ser cruzado con conciencia."
+        }
+      },
+      {
+        id: "3C",
+        letter: "C",
+        name: "La figura sentada en el suelo",
+        desc: "Persona sentada con la espalda contra una pared de piedra. Los brazos descansan sobre las rodillas. La postura es de pausa, no de derrota.",
+        axis: "entrega",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a09080"/><stop offset="100%" stop-color="#887868"/></linearGradient></defs>
+          <!-- stone wall -->
+          <rect width="300" height="200" fill="url(#stone)"/>
+          <!-- stone blocks -->
+          <line x1="0" y1="50" x2="300" y2="50" stroke="#786858" stroke-width="2"/>
+          <line x1="0" y1="100" x2="300" y2="100" stroke="#786858" stroke-width="2"/>
+          <line x1="0" y1="150" x2="300" y2="150" stroke="#786858" stroke-width="2"/>
+          <line x1="80" y1="0" x2="80" y2="50" stroke="#786858" stroke-width="1.5"/>
+          <line x1="200" y1="0" x2="200" y2="50" stroke="#786858" stroke-width="1.5"/>
+          <line x1="40" y1="50" x2="40" y2="100" stroke="#786858" stroke-width="1.5"/>
+          <line x1="160" y1="50" x2="160" y2="100" stroke="#786858" stroke-width="1.5"/>
+          <line x1="260" y1="50" x2="260" y2="100" stroke="#786858" stroke-width="1.5"/>
+          <!-- floor -->
+          <rect x="0" y="165" width="300" height="35" fill="#6a5e50"/>
+          <!-- sitting figure -->
+          <circle cx="150" cy="130" r="10" fill="#5a4e42"/>
+          <!-- torso leaning on wall -->
+          <path d="M 143 138 L 138 165 L 162 165 L 158 138 Z" fill="#4a4038" rx="3"/>
+          <!-- arms resting on knees -->
+          <path d="M 143 142 Q 130 155 135 165" stroke="#4a4038" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M 157 142 Q 170 155 165 165" stroke="#4a4038" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- hands on knees -->
+          <ellipse cx="135" cy="165" rx="7" ry="4" fill="#5a4e42"/>
+          <ellipse cx="165" cy="165" rx="7" ry="4" fill="#5a4e42"/>
+          <!-- shadow -->
+          <ellipse cx="150" cy="170" rx="22" ry="4" fill="rgba(40,30,20,0.25)"/>
+          <!-- subtle light from above -->
+          <rect x="130" y="0" width="40" height="200" fill="rgba(255,240,200,0.06)"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 3 · C — La figura en el suelo",
+          title: "La pausa que no es rendición",
+          integrated: "Reconocerse en quien descansa en el suelo, con la espalda firme contra la piedra, podría indicar un posicionamiento interno orientado a la entrega —no como derrota, sino como acto de sabiduría. Hay una diferencia fundamental entre rendirse y descansar: la segunda requiere confianza en que el suelo sostiene.",
+          neuro: "La postura de descanso activo —sentado, en contacto con el suelo, quieto— activa el sistema nervioso parasimpático: el modo de restauración y procesamiento. Quien elige esta imagen puede tener una tendencia a procesar internamente antes de actuar, o bien puede estar en un período de agotamiento legítimo. Neurológicamente, el descanso consciente no es pasividad: es integración.",
+          sistemic: "Desde la perspectiva sistémica, sentarse en el suelo y descansar puede ser el movimiento más difícil para quien aprendió que el valor viene del hacer. Si en el sistema de origen el descanso era percibido como debilidad o abandono, entonces detenerse carga un significado sistémico profundo. La pregunta de Hellinger es: ¿hay alguien en el sistema a quien se le negó el derecho a descansar?",
+          symbolic: "El suelo es el arquetipo de lo primordial: la tierra, el origen, lo que sostiene sin condición. Sentarse en él no es caer; es volver. El guerrero que se sienta no abandonó la batalla: está integrando lo vivido. El símbolo de la espalda contra la piedra habla de apoyo en lo sólido, en lo que no se mueve."
+        }
+      }
+    ]
+  },
+
+  // LEVEL 4 — Dinámica sistémica
+  {
+    level: 4,
+    subtitle: "Dinámica sistémica",
+    title: "¿Qué escena habla de algo que conocés?",
+    options: [
+      {
+        id: "4A",
+        letter: "A",
+        name: "La silla vacía en la mesa familiar",
+        desc: "Mesa larga con varios comensales. Un lugar está vacío: plato, vaso y silla sin ocupar. Nadie lo menciona, nadie lo mira.",
+        axis: "exclusion",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="tablecloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0e8d8"/><stop offset="100%" stop-color="#e0d8c8"/></linearGradient></defs>
+          <rect width="300" height="200" fill="#c8b898"/>
+          <!-- table -->
+          <ellipse cx="150" cy="130" rx="140" ry="55" fill="url(#tablecloth)"/>
+          <ellipse cx="150" cy="127" rx="138" ry="53" fill="#f4ece0" stroke="#d8c8a8" stroke-width="1"/>
+          <!-- plates: 4 occupied positions -->
+          <circle cx="80" cy="115" r="16" fill="white" stroke="#d0c0a0" stroke-width="1.5"/>
+          <circle cx="130" cy="100" r="16" fill="white" stroke="#d0c0a0" stroke-width="1.5"/>
+          <circle cx="185" cy="100" r="16" fill="white" stroke="#d0c0a0" stroke-width="1.5"/>
+          <circle cx="240" cy="120" r="16" fill="white" stroke="#d0c0a0" stroke-width="1.5"/>
+          <!-- figures at those seats -->
+          <circle cx="80" cy="82" r="10" fill="#8a7060"/>
+          <circle cx="130" cy="68" r="10" fill="#9a8070"/>
+          <circle cx="185" cy="68" r="10" fill="#7a6858"/>
+          <circle cx="240" cy="86" r="10" fill="#8a7a68"/>
+          <!-- EMPTY SEAT -->
+          <circle cx="155" cy="168" r="16" fill="rgba(255,255,255,0.5)" stroke="#d0c0a0" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <rect x="142" y="178" width="26" height="8" rx="2" fill="rgba(180,160,130,0.4)"/>
+          <!-- subtle highlight on empty seat -->
+          <circle cx="155" cy="168" r="18" fill="none" stroke="rgba(180,120,60,0.2)" stroke-width="2"/>
+          <!-- food on table suggestions -->
+          <ellipse cx="150" cy="120" rx="20" ry="10" fill="#d4905a" opacity="0.5"/>
+          <ellipse cx="115" cy="130" rx="12" ry="6" fill="#a8b870" opacity="0.4"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 4 · A — La silla vacía",
+          title: "Lo que se omite también pertenece",
+          integrated: "La silla vacía que nadie nombra podría resonar con la experiencia de sentir que hay algo —o alguien— que falta en el sistema pero que no se puede decir. Las exclusiones sistémicas crean lugares vacíos que otros, sin saberlo, ocupan o intentan llenar.",
+          neuro: "La atención hacia el elemento ausente —la silla vacía en una mesa llena— activa el sistema de detección de incongruencia. El cerebro busca completitud: lo que falta genera más activación neuronal que lo que está presente. Quien elige esta imagen puede tener una alta sensibilidad a las ausencias, a lo no dicho, a los espacios que se evitan en la conversación familiar.",
+          sistemic: "Esta es una imagen nuclear del enfoque sistémico: el lugar vacío en la mesa representa a quien fue excluido del sistema —por vergüenza, por secreto, por rechazo, por muerte no nombrada. Hellinger observó que los excluidos son representados inconscientemente por las generaciones siguientes: alguien en la familia actual ocupa ese lugar vacío sin saberlo. Reconocer la silla vacía es el primer movimiento de restitución.",
+          symbolic: "El lugar vacío en la mesa es el arquetipo del Ausente que Regresa. En los rituales funerarios de muchas culturas se deja un lugar en la mesa para el que ya no está: esa práctica no es superstición, es sabiduría sistémica. El símbolo dice: hay alguien que espera ser recordado con amor para poder irse finalmente."
+        }
+      },
+      {
+        id: "4B",
+        letter: "B",
+        name: "El padre detrás del hijo",
+        desc: "Un hijo adulto camina hacia adelante. Detrás, apenas visible, la silueta del padre que mira. El hijo no lo ve. El padre tampoco avanza.",
+        axis: "orden",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="path4B" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#e0d8cc"/><stop offset="100%" stop-color="#f0e8dc"/></linearGradient></defs>
+          <rect width="300" height="200" fill="#d8d0c4"/>
+          <!-- ground path -->
+          <ellipse cx="150" cy="185" rx="200" ry="30" fill="#c8c0b4"/>
+          <!-- background fade -->
+          <rect x="0" y="0" width="300" height="200" fill="rgba(220,210,200,0.4)"/>
+          <!-- FATHER - behind, larger, more transparent -->
+          <circle cx="80" cy="100" r="20" fill="rgba(80,65,55,0.35)"/>
+          <rect x="68" y="118" width="24" height="50" rx="5" fill="rgba(70,58,48,0.3)"/>
+          <line x1="68" y1="122" x2="52" y2="148" stroke="rgba(70,58,48,0.25)" stroke-width="6" stroke-linecap="round"/>
+          <line x1="92" y1="122" x2="108" y2="148" stroke="rgba(70,58,48,0.25)" stroke-width="6" stroke-linecap="round"/>
+          <line x1="72" y1="168" x2="65" y2="188" stroke="rgba(70,58,48,0.3)" stroke-width="6" stroke-linecap="round"/>
+          <line x1="88" y1="168" x2="95" y2="188" stroke="rgba(70,58,48,0.3)" stroke-width="6" stroke-linecap="round"/>
+          <!-- gaze line from father -->
+          <line x1="95" y1="100" x2="195" y2="108" stroke="rgba(80,60,40,0.12)" stroke-width="2" stroke-dasharray="6,4"/>
+          <!-- SON - front, clearer, walking -->
+          <circle cx="200" cy="105" r="15" fill="#5a4e42"/>
+          <rect x="190" y="119" width="20" height="42" rx="4" fill="#4a4038"/>
+          <line x1="190" y1="123" x2="177" y2="146" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <line x1="210" y1="123" x2="223" y2="142" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <!-- walking legs -->
+          <line x1="193" y1="161" x2="186" y2="185" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <line x1="207" y1="161" x2="218" y2="185" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <!-- direction arrow suggestion -->
+          <line x1="225" y1="105" x2="260" y2="105" stroke="rgba(80,60,40,0.15)" stroke-width="1.5" stroke-dasharray="4,3"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 4 · B — El padre detrás del hijo",
+          title: "El orden que sostiene o que detiene",
+          integrated: "La imagen del hijo que camina mientras el padre observa desde atrás podría resonar con dinámicas de orden sistémico: los mayores preceden a los menores. Cuando ese orden se invierte —cuando el hijo "cuida" al padre, o lo supera antes de tiempo—, hay algo que se desorganiza silenciosamente.",
+          neuro: "La percepción de jerarquía espacial —mayor atrás, menor adelante— genera en el observador una activación vinculada al contexto social de autoridad y legado. Neurológicamente, quien elige esta imagen puede tener alta actividad en los circuitos de evaluación de roles sociales y expectativas inter-generacionales. Puede indicar sensibilidad a la aprobación, o bien un procesamiento activo de la relación con figuras de autoridad.",
+          sistemic: "Esta es la imagen más directamente sistémica del nivel 4. Hellinger observó que en el sistema familiar hay un orden: los padres dan, los hijos reciben. Cuando el hijo camina hacia adelante y el padre se queda atrás inmóvil, puede haber una inversión del orden: el hijo ya no toma lo que el padre tiene para dar. O bien el padre no ha ocupado su propio lugar, y el hijo lleva su destino. La pregunta es: ¿qué necesita el hijo tomar de su padre para poder caminar liviano?",
+          symbolic: "El arquetipo aquí es el del Héroe que parte: toda partida genuina requiere que el padre le entregue algo al hijo —una bendición, una habilidad, un nombre. El padre inmóvil puede ser el arquetipo del Origen que no libera. El símbolo invita a que el hijo se dé vuelta, vea al padre, y tome con gratitud lo que tiene para recibir."
+        }
+      },
+      {
+        id: "4C",
+        letter: "C",
+        name: "Los dos que se dan la espalda",
+        desc: "Dos figuras adultas de pie, en el mismo espacio, dándose la espalda. Hay distancia entre ellas pero también hay cercanía: comparten el mismo suelo.",
+        axis: "desequilibrio",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="bg4C" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0d8d0"/><stop offset="100%" stop-color="#c8c0b8"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#bg4C)"/>
+          <rect x="0" y="168" width="300" height="32" fill="#b8b0a0"/>
+          <!-- FIGURE LEFT - back turned right -->
+          <circle cx="100" cy="100" r="13" fill="#5a4e42"/>
+          <rect x="90" y="112" width="20" height="36" rx="4" fill="#4a4038"/>
+          <!-- arms back position -->
+          <line x1="90" y1="116" x2="78" y2="135" stroke="#4a4038" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="110" y1="116" x2="114" y2="138" stroke="#4a4038" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="93" y1="148" x2="87" y2="168" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <line x1="107" y1="148" x2="113" y2="168" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+          <!-- FIGURE RIGHT - back turned left -->
+          <circle cx="200" cy="100" r="13" fill="#6a5e52"/>
+          <rect x="190" y="112" width="20" height="36" rx="4" fill="#5a5048"/>
+          <line x1="190" y1="116" x2="186" y2="138" stroke="#5a5048" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="210" y1="116" x2="222" y2="135" stroke="#5a5048" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="193" y1="148" x2="187" y2="168" stroke="#5a5048" stroke-width="5" stroke-linecap="round"/>
+          <line x1="207" y1="148" x2="213" y2="168" stroke="#5a5048" stroke-width="5" stroke-linecap="round"/>
+          <!-- space between them - tension line -->
+          <line x1="115" y1="100" x2="185" y2="100" stroke="rgba(100,80,60,0.2)" stroke-width="1.5" stroke-dasharray="5,4"/>
+          <!-- shared ground indicator -->
+          <line x1="85" y1="168" x2="215" y2="168" stroke="rgba(100,80,60,0.35)" stroke-width="2"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 4 · C — Los dos que se dan la espalda",
+          title: "El vínculo que no se puede soltar aunque duela",
+          integrated: "Dos personas dándose la espalda sobre el mismo suelo: hay distancia pero también hay raíz compartida. Esta imagen podría evocar vínculos que generan dolor pero que no se pueden —o no se quieren— soltar del todo. El desequilibrio en el dar y el tomar a veces se manifiesta exactamente así.",
+          neuro: "La percepción de dos figuras en postura de alejamiento genera una respuesta de ambivalencia en el observador: el cerebro detecta simultáneamente señales de rechazo y de conexión. Este conflicto activaría los circuitos de apego y regulación emocional. Neurológicamente, quien se detiene en esta imagen puede tener alta sensibilidad a la ambivalencia vincular —el amor que también duele.",
+          sistemic: "Para Hellinger, el desequilibrio entre dar y tomar es uno de los ejes centrales de la dinámica sistémica. Cuando una de las partes da demasiado y la otra toma sin devolver —o a la inversa—, el vínculo se hace insostenible pero también imposible de disolver. Las espaldas que se dan no necesariamente señalan indiferencia: en muchos casos, son la forma de soportar la proximidad sin ser aniquilado por ella.",
+          symbolic: "El arquetipo aquí es el de los Gemelos Opuestos o los Pares en Tensión: dos fuerzas que se necesitan mutuamente y que por eso mismo se repelen. En la mitología, esta dinámica aparece en Caín y Abel, Eros y Psique, la luz y la sombra. El símbolo no propone reconciliación fácil: propone reconocimiento. Ver al otro, aunque duela, para poder finalmente tomar lo que el vínculo tiene para dar."
+        }
+      }
+    ]
+  },
+
+  // LEVEL 5 — Implicación profunda
+  {
+    level: 5,
+    subtitle: "Implicación profunda",
+    title: "¿Qué imagen te produce algo en el cuerpo?",
+    options: [
+      {
+        id: "5A",
+        letter: "A",
+        name: "La antorcha heredada",
+        desc: "Una mano pasa una antorcha encendida a otra mano. El fuego tiembla en el movimiento de traspaso. El origen de la llama no se ve.",
+        axis: "lealtad",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="fire" cx="50%" cy="80%" r="60%">
+              <stop offset="0%" stop-color="#f8c020"/>
+              <stop offset="40%" stop-color="#e86820"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </radialGradient>
+          </defs>
+          <rect width="300" height="200" fill="#1a1410"/>
+          <!-- glow background -->
+          <rect width="300" height="200" fill="url(#fire)" opacity="0.5"/>
+          <!-- left hand (giving) -->
+          <path d="M 20 160 Q 40 140 70 130 L 100 125" stroke="#5a4e42" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <ellipse cx="104" cy="124" rx="12" ry="8" fill="#6a5e52" transform="rotate(-20,104,124)"/>
+          <!-- torch handle -->
+          <rect x="100" y="90" width="8" height="40" rx="2" fill="#5a4030" transform="rotate(-15,104,110)"/>
+          <!-- torch head -->
+          <ellipse cx="97" cy="87" rx="10" ry="8" fill="#7a5030" transform="rotate(-15,97,87)"/>
+          <!-- flame -->
+          <path d="M 92 82 Q 85 55 95 40 Q 100 60 105 45 Q 112 60 108 80 Q 100 72 92 82 Z" fill="#f8c030" opacity="0.9"/>
+          <path d="M 94 78 Q 88 60 96 48 Q 102 65 106 52 Q 110 65 107 76 Q 100 68 94 78 Z" fill="#f0e040" opacity="0.7"/>
+          <path d="M 96 75 Q 92 64 98 56 Q 103 67 104 58 Q 107 67 104 74 Z" fill="white" opacity="0.5"/>
+          <!-- right hand (receiving) - more forward -->
+          <path d="M 280 160 Q 250 145 220 130 L 190 124" stroke="#4a3e34" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <ellipse cx="186" cy="123" rx="12" ry="8" fill="#5a4e44" transform="rotate(20,186,123)"/>
+          <!-- shadow/darkness on receiving side -->
+          <rect x="160" y="0" width="140" height="200" fill="rgba(0,0,0,0.3)"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 5 · A — La antorcha heredada",
+          title: "Llevar la llama de otro como si fuera propia",
+          integrated: "La antorcha que se traspasa habla del legado: lo que se recibe sin haberlo pedido, lo que se porta porque alguien más lo comenzó. Las lealtades invisibles operan exactamente así —se porta la llama de un ancestro sin saber que es suya, creyendo que es propia.",
+          neuro: "Las neuronas espejo y los circuitos de empatía se activan fuertemente ante la imagen del traspaso: el cerebro simula tanto el acto de dar como el de recibir. Esta imagen puede generar en el observador una respuesta somática de responsabilidad o de carga. Neurológicamente, puede indicar que el sistema está procesando activamente un mandato heredado —consciente o no.",
+          sistemic: "La antorcha es la imagen perfecta de la lealtad invisible tal como la describió Hellinger: se porta un mandato familiar —un destino, un dolor, una misión— creyendo que es propio. La llama no tiene dueño visible en la imagen: tampoco suelen tenerlo las lealtades profundas. El movimiento de integración sería: reconocer la llama, agradecer su calor, y decidir conscientemente si se sigue portando.",
+          symbolic: "El arquetipo del portador de fuego —Prometeo, el chamán, el iniciado— siempre implica un costo. El fuego no se porta sin quemarse. Pero la imagen del traspaso indica que el fuego puede cambiar de manos: no está destinado a ser eterno en una sola persona. El símbolo dice: la llama te fue entregada. No sos su origen ni tenés que ser su destino final."
+        }
+      },
+      {
+        id: "5B",
+        letter: "B",
+        name: "La espiral que regresa",
+        desc: "Huella que avanza en espiral, aparentemente hacia adelante, pero que curva y vuelve al punto de origen. El caminante no ve el círculo.",
+        axis: "repeticion",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="bg5B" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d8d0c4"/><stop offset="100%" stop-color="#c0b8aa"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#bg5B)"/>
+          <!-- spiral path -->
+          <path d="M 150 100 
+                   Q 190 60 220 100 
+                   Q 240 140 200 160 
+                   Q 150 185 100 155 
+                   Q 55 120 70 80 
+                   Q 90 30 150 20 
+                   Q 230 15 265 80
+                   Q 285 130 260 170"
+            stroke="#8a7a6a" stroke-width="2.5" fill="none" stroke-dasharray="8,4" opacity="0.7"/>
+          <!-- footprints along path -->
+          <ellipse cx="185" cy="68" rx="5" ry="3" fill="#8a7060" transform="rotate(-30,185,68)"/>
+          <ellipse cx="215" cy="95" rx="5" ry="3" fill="#8a7060" transform="rotate(15,215,95)"/>
+          <ellipse cx="225" cy="130" rx="5" ry="3" fill="#8a7060" transform="rotate(45,225,130)"/>
+          <ellipse cx="195" cy="158" rx="5" ry="3" fill="#8a7060" transform="rotate(60,195,158)"/>
+          <ellipse cx="148" cy="172" rx="5" ry="3" fill="#8a7060" transform="rotate(90,148,172)"/>
+          <ellipse cx="103" cy="158" rx="5" ry="3" fill="#8a7060" transform="rotate(120,103,158)"/>
+          <ellipse cx="68" cy="128" rx="5" ry="3" fill="#8a7060" transform="rotate(150,68,128)"/>
+          <ellipse cx="67" cy="90" rx="5" ry="3" fill="#8a7060" transform="rotate(175,67,90)"/>
+          <ellipse cx="86" cy="55" rx="5" ry="3" fill="#8a7060" transform="rotate(-160,86,55)"/>
+          <ellipse cx="120" cy="30" rx="5" ry="3" fill="#8a7060" transform="rotate(-130,120,30)"/>
+          <!-- origin point highlighted -->
+          <circle cx="150" cy="100" r="8" fill="none" stroke="#b05c3a" stroke-width="2" opacity="0.7"/>
+          <circle cx="150" cy="100" r="3" fill="#b05c3a" opacity="0.6"/>
+          <!-- figure at current position - far from origin but pointing toward it -->
+          <circle cx="255" cy="165" r="8" fill="#5a4e42"/>
+          <line x1="255" y1="172" x2="250" y2="186" stroke="#4a4038" stroke-width="3" stroke-linecap="round"/>
+          <line x1="255" y1="172" x2="260" y2="186" stroke="#4a4038" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 5 · B — La espiral que regresa",
+          title: "Cuando el camino hacia adelante regresa al origen",
+          integrated: "La espiral que vuelve al punto de partida sin que el caminante lo vea podría resonar con la experiencia de repetir patrones que se creían superados. Las repeticiones transgeneracionales no son fracasos de la voluntad: son la forma que tiene el alma sistémica de señalar que algo aún no fue visto.",
+          neuro: "Las repeticiones de patrones están vinculadas neurológicamente a los circuitos del hábito profundo —el cuerpo estriado y los ganglios basales— que operan por debajo de la conciencia. El cerebro reproduce lo conocido como estrategia de supervivencia: lo conocido, aunque doloroso, se percibe como seguro. La espiral es la metáfora neurocognitiva perfecta: se parece al progreso lineal pero curva.",
+          sistemic: "Hellinger identificó las repeticiones transgeneracionales como uno de los mecanismos centrales del sistema familiar: un destino, un patrón emocional, una forma de vincularse que se repite en generaciones sucesivas. No es herencia genética: es lealtad inconsciente a un sistema que no ha sido visto. El movimiento de integración pasa por reconocer la repetición, ver a quién pertenece originalmente, y recibir el recurso que viene con ese destino.",
+          symbolic: "La espiral es uno de los símbolos más antiguos de la humanidad: aparece en petroglifos, en conchas, en galaxias. No es un círculo cerrado: es un movimiento que sube de nivel en cada vuelta. La diferencia entre la trampa y la evolución es la conciencia del movimiento. El símbolo dice: la espiral sólo se convierte en ascenso cuando se reconoce que se está en ella."
+        }
+      },
+      {
+        id: "5C",
+        letter: "C",
+        name: "La balanza inclinada",
+        desc: "Balanza de dos platillos. Un lado desciende con peso. El otro, más liviano, se eleva. La base de la balanza es frágil.",
+        axis: "compensacion",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="bg5C" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e4ddd4"/><stop offset="100%" stop-color="#d0c9c0"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#bg5C)"/>
+          <!-- base - slightly unstable -->
+          <rect x="138" y="170" width="24" height="14" rx="2" fill="#8a7860" transform="rotate(2,150,177)"/>
+          <rect x="125" y="182" width="50" height="8" rx="2" fill="#7a6850" transform="rotate(1,150,186)"/>
+          <!-- pole -->
+          <rect x="148" y="70" width="4" height="102" rx="2" fill="#9a8870"/>
+          <!-- beam - tilted: left heavy, right light -->
+          <line x1="60" y1="88" x2="240" y2="72" stroke="#7a6850" stroke-width="4" stroke-linecap="round"/>
+          <!-- left chain (heavy) -->
+          <line x1="65" y1="90" x2="68" y2="120" stroke="#9a8870" stroke-width="2" stroke-dasharray="4,2"/>
+          <!-- left plate (heavy, lower) -->
+          <ellipse cx="70" cy="122" rx="28" ry="8" fill="#b0a08a"/>
+          <ellipse cx="70" cy="119" rx="26" ry="7" fill="#c0b09a"/>
+          <!-- weight on left -->
+          <rect x="50" y="95" width="40" height="25" rx="3" fill="#888070"/>
+          <rect x="55" y="92" width="30" height="6" rx="2" fill="#908878"/>
+          <!-- right chain (light) -->
+          <line x1="235" y1="74" x2="232" y2="98" stroke="#9a8870" stroke-width="2" stroke-dasharray="4,2"/>
+          <!-- right plate (light, higher) -->
+          <ellipse cx="230" cy="100" rx="28" ry="8" fill="#b0a08a"/>
+          <ellipse cx="230" cy="97" rx="26" ry="7" fill="#c0b09a"/>
+          <!-- small weight on right -->
+          <rect x="218" y="82" width="24" height="15" rx="2" fill="#a0988a" opacity="0.7"/>
+          <!-- center pivot -->
+          <circle cx="150" cy="70" r="6" fill="#7a6850"/>
+          <!-- base crack suggestion -->
+          <line x1="145" y1="185" x2="148" y2="190" stroke="#5a5048" stroke-width="1" opacity="0.5"/>
+          <line x1="155" y1="186" x2="153" y2="192" stroke="#5a5048" stroke-width="1" opacity="0.5"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 5 · C — La balanza inclinada",
+          title: "El desequilibrio que el sistema pide corregir",
+          integrated: "La balanza que carga más de un lado podría resonar con una dinámica profunda de compensación: dar más de lo que se recibe —o tomar más de lo que se da— es uno de los desequilibrios más frecuentes en los sistemas familiares y en los vínculos íntimos. La base frágil advierte que este desequilibrio tiene un costo estructural.",
+          neuro: "El cerebro tiene un sistema muy sensible a la equidad y el intercambio justo: la corteza prefrontal dorsomedial y la ínsula anterior se activan cuando se percibe injusticia en una transacción. La imagen de la balanza inclinada puede generar en el observador una respuesta somática de malestar o de reconocimiento. Neurológicamente, el desequilibrio crónico en el dar-tomar está asociado con patrones de agotamiento o de resentimiento encubierto.",
+          sistemic: "El equilibrio entre dar y tomar es el tercer pilar del enfoque de Hellinger. Los vínculos sanos mantienen un flujo recíproco —imperfecto, pero recíproco. Cuando hay desequilibrio crónico, el vínculo acumula una deuda que tarde o temprano busca resolverse: a veces en la misma relación, a veces en las generaciones siguientes. La pregunta sistémica es: ¿qué no se pudo tomar de quién, y a quién se le da en su lugar?",
+          symbolic: "La balanza es el arquetipo de la Justicia: no la punición, sino el equilibrio entre fuerzas. En la mitología egipcia, el corazón del muerto se pesaba contra una pluma. El símbolo dice que lo más pesado no siempre es lo más valioso —y que la base frágil habla de un sistema que necesita reequilibrarse antes de seguir cargando."
+        }
+      }
+    ]
+  },
+
+  // LEVEL 6 — Movimiento posible
+  {
+    level: 6,
+    subtitle: "Movimiento posible",
+    title: "¿Hacia cuál de estas imágenes siente el cuerpo que quiere moverse?",
+    options: [
+      {
+        id: "6A",
+        letter: "A",
+        name: "Las manos que sueltan",
+        desc: "Dos manos abiertas a la altura del pecho, palmas hacia arriba. Nada en ellas. La postura es de ofrenda y de liberación al mismo tiempo.",
+        axis: "soltar",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="bg6A" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ece4d8"/><stop offset="100%" stop-color="#d8d0c4"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#bg6A)"/>
+          <!-- subtle light from above -->
+          <ellipse cx="150" cy="0" rx="100" ry="60" fill="rgba(255,245,220,0.4)"/>
+          <!-- left hand open, palm up -->
+          <path d="M 70 140 Q 65 120 68 108 Q 72 96 80 95 Q 86 95 88 104" stroke="#8a7060" stroke-width="3" fill="none"/>
+          <!-- fingers left hand -->
+          <path d="M 88 104 Q 88 88 94 86 Q 100 84 100 96" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 100 96 Q 100 80 106 78 Q 112 76 112 90" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 112 90 Q 113 75 119 74 Q 125 73 124 88" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 124 88 Q 128 77 132 78 Q 136 80 133 92" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <!-- palm left -->
+          <path d="M 68 108 Q 70 130 80 138 Q 90 143 100 140 Q 115 136 125 128 Q 132 120 133 112 Q 134 100 133 92" stroke="#8a7060" stroke-width="3" fill="rgba(200,180,155,0.4)"/>
+          <!-- right hand open, palm up -->
+          <path d="M 230 140 Q 235 120 232 108 Q 228 96 220 95 Q 214 95 212 104" stroke="#8a7060" stroke-width="3" fill="none"/>
+          <path d="M 212 104 Q 212 88 206 86 Q 200 84 200 96" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 200 96 Q 200 80 194 78 Q 188 76 188 90" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 188 90 Q 187 75 181 74 Q 175 73 176 88" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 176 88 Q 172 77 168 78 Q 164 80 167 92" stroke="#8a7060" stroke-width="2.5" fill="none"/>
+          <path d="M 232 108 Q 230 130 220 138 Q 210 143 200 140 Q 185 136 175 128 Q 168 120 167 112 Q 166 100 167 92" stroke="#8a7060" stroke-width="3" fill="rgba(200,180,155,0.4)"/>
+          <!-- subtle particles floating up -->
+          <circle cx="120" cy="70" r="2" fill="#c4a15a" opacity="0.5"/>
+          <circle cx="150" cy="50" r="1.5" fill="#c4a15a" opacity="0.4"/>
+          <circle cx="180" cy="65" r="2" fill="#c4a15a" opacity="0.45"/>
+          <circle cx="140" cy="40" r="1" fill="#c4a15a" opacity="0.3"/>
+          <circle cx="165" cy="35" r="1.5" fill="#c4a15a" opacity="0.35"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 6 · A — Las manos que sueltan",
+          title: "El acto de soltar como movimiento de amor",
+          integrated: "Elegir las manos abiertas como movimiento posible podría indicar que el sistema interno está listo —o necesita estarlo— para soltar algo que ha estado sosteniendo. Soltar no es perder: es reconocer que algo ya cumplió su función y puede ser liberado.",
+          neuro: "La apertura de manos es uno de los gestos más primitivos de rendición y ofrenda. Neurológicamente, este movimiento activa el sistema parasimpático y disminuye la actividad de la amígdala. El gesto de soltar —físico o simbólico— está directamente vinculado con la reducción del estrés crónico. Que el sistema lo elija como dirección posible sugiere que hay tensión acumulada que busca liberación.",
+          sistemic: "Desde Hellinger, soltar es uno de los movimientos de amor más difíciles y más necesarios. Soltar a un hijo, a un padre, a un dolor, a un mandato. La dificultad de soltar suele estar vinculada con la creencia de que sostenerlo es una forma de amor —y a veces lo es. Pero soltar, hecho con conciencia y respeto, puede ser el acto de amor más grande: devolver a cada uno lo que le pertenece.",
+          symbolic: "Las manos abiertas son el arquetipo de la Ofrenda y del Don. No son manos que dan ni manos que toman: son manos que confían en que lo que se suelta puede encontrar su camino. El símbolo de las palmas hacia arriba aparece en culturas de todo el mundo como gesto de apertura a lo sagrado. El movimiento posible aquí es interior: soltar el control sobre lo que nunca pudo controlarse del todo."
+        }
+      },
+      {
+        id: "6B",
+        letter: "B",
+        name: "El primer paso sobre la tierra nueva",
+        desc: "Un pie avanza sobre suelo desconocido. La tierra es de otro color, otra textura. El pie está firme. Atrás, solo rastros del camino anterior.",
+        axis: "avanzar",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="old-ground" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a8a090"/><stop offset="100%" stop-color="#c0b8a8"/></linearGradient>
+            <linearGradient id="new-ground" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8a9878"/><stop offset="100%" stop-color="#a8b888"/></linearGradient>
+          </defs>
+          <!-- old ground - left -->
+          <rect x="0" y="120" width="150" height="80" fill="url(#old-ground)"/>
+          <!-- new ground - right -->
+          <rect x="150" y="120" width="150" height="80" fill="url(#new-ground)"/>
+          <!-- dividing line / threshold -->
+          <line x1="150" y1="0" x2="150" y2="200" stroke="rgba(80,70,60,0.2)" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <!-- sky old side -->
+          <rect x="0" y="0" width="150" height="120" fill="#c8c4bc"/>
+          <!-- sky new side -->
+          <rect x="150" y="0" width="150" height="120" fill="#b8c8a8"/>
+          <!-- footprints behind (old ground) -->
+          <ellipse cx="80" cy="148" rx="12" ry="6" fill="rgba(80,70,60,0.3)" transform="rotate(-10,80,148)"/>
+          <ellipse cx="110" cy="138" rx="12" ry="6" fill="rgba(80,70,60,0.3)" transform="rotate(10,110,138)"/>
+          <ellipse cx="130" cy="128" rx="12" ry="6" fill="rgba(80,70,60,0.28)" transform="rotate(-5,130,128)"/>
+          <!-- THE FOOT - on new ground, firm -->
+          <path d="M 155 122 Q 165 118 195 120 Q 210 122 215 132 Q 216 140 205 142 Q 185 146 162 140 Q 153 136 155 122 Z" fill="#6a5e52"/>
+          <!-- toes detail -->
+          <ellipse cx="210" cy="128" rx="6" ry="4" fill="#7a6e62" transform="rotate(15,210,128)"/>
+          <ellipse cx="208" cy="134" rx="5" ry="3.5" fill="#7a6e62" transform="rotate(20,208,134)"/>
+          <ellipse cx="203" cy="138" rx="5" ry="3.5" fill="#7a6e62" transform="rotate(25,203,138)"/>
+          <!-- shadow of foot on new ground -->
+          <ellipse cx="185" cy="145" rx="30" ry="6" fill="rgba(50,45,40,0.2)"/>
+          <!-- ankle/leg suggestion -->
+          <rect x="160" y="90" width="18" height="34" rx="4" fill="#5a5048"/>
+          <!-- small plants on new ground -->
+          <path d="M 220 128 Q 225 115 230 110" stroke="#6a8050" stroke-width="2" fill="none"/>
+          <path d="M 240 130 Q 242 118 248 112" stroke="#6a8050" stroke-width="1.5" fill="none"/>
+          <path d="M 260 122 Q 265 110 270 106" stroke="#6a8050" stroke-width="2" fill="none"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 6 · B — El primer paso",
+          title: "La tierra nueva que el cuerpo ya eligió",
+          integrated: "El primer paso sobre tierra desconocida con la planta del pie firme podría indicar que hay en el sistema interno una dirección ya reconocida, aunque aún no completamente habitada. No hay duda en el pie: hay duda en el que lo observa. El movimiento ya comenzó.",
+          neuro: "La imagen de un primer paso activa los circuitos motores de planificación y ejecución —la corteza premotora y el cerebelo. Hay algo en la percepción de este gesto que el cerebro no procesa como pasado ni como futuro: lo procesa como inminente. Neurológicamente, elegir esta imagen puede indicar que el sistema nervioso ya está organizando el movimiento hacia algo nuevo, aunque la conciencia narrativa aún no lo haya formalizado.",
+          sistemic: "El primer paso sobre tierra nueva es el movimiento de salida del sistema de origen —no como rechazo, sino como ocupación del propio lugar. En términos de Hellinger, cada persona tiene un lugar en el sistema de origen y un lugar propio: la adultez sistémica comienza cuando se puede habitar ese lugar propio sin cargar el sistema de origen ni abandonarlo. El rastro de lo anterior permanece: se puede mirar hacia atrás con respeto.",
+          symbolic: "El umbral cruzado es el arquetipo del Iniciado que ya no puede volver a ser el mismo. La tierra nueva no es mejor ni peor que la anterior: es el territorio que corresponde. El color y la textura distintos del suelo dicen que lo que viene no se parece a lo que fue. El símbolo es optimista pero no ingenuo: el pie está firme porque el suelo sostiene."
+        }
+      },
+      {
+        id: "6C",
+        letter: "C",
+        name: "El encuentro de frente",
+        desc: "Dos figuras que, después de haber estado alejadas, se miran de frente. No se tocan todavía. Los ojos se encuentran. Hay reconocimiento.",
+        axis: "integrar",
+        visual: `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="bg6C" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8e0d4"/><stop offset="100%" stop-color="#d4ccc0"/></linearGradient></defs>
+          <rect width="300" height="200" fill="url(#bg6C)"/>
+          <rect x="0" y="170" width="300" height="30" fill="#c8c0b4"/>
+          <!-- subtle glow between them -->
+          <ellipse cx="150" cy="110" rx="40" ry="60" fill="rgba(196,161,90,0.12)"/>
+          <!-- FIGURE LEFT - facing right -->
+          <circle cx="85" cy="85" r="13" fill="#5a4e42"/>
+          <rect x="75" y="97" width="20" height="38" rx="4" fill="#4a4038"/>
+          <!-- arms slightly open, facing toward center -->
+          <line x1="75" y1="101" x2="60" y2="122" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+          <line x1="95" y1="101" x2="108" y2="118" stroke="#4a4038" stroke-width="4" stroke-linecap="round"/>
+          <line x1="78" y1="135" x2="72" y2="160" stroke="#4a4038" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="92" y1="135" x2="98" y2="160" stroke="#4a4038" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- eye gaze right -->
+          <circle cx="90" cy="83" r="2" fill="#8a7060"/>
+          <!-- FIGURE RIGHT - facing left -->
+          <circle cx="215" cy="85" r="13" fill="#6a5e52"/>
+          <rect x="205" y="97" width="20" height="38" rx="4" fill="#5a5048"/>
+          <line x1="205" y1="101" x2="192" y2="118" stroke="#5a5048" stroke-width="4" stroke-linecap="round"/>
+          <line x1="225" y1="101" x2="240" y2="122" stroke="#5a5048" stroke-width="4" stroke-linecap="round"/>
+          <line x1="208" y1="135" x2="202" y2="160" stroke="#5a5048" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="222" y1="135" x2="228" y2="160" stroke="#5a5048" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- eye gaze left -->
+          <circle cx="210" cy="83" r="2" fill="#9a8878"/>
+          <!-- gaze line between them -->
+          <line x1="100" y1="84" x2="200" y2="84" stroke="rgba(140,110,80,0.25)" stroke-width="1.5"/>
+          <!-- recognition: small light at meeting point -->
+          <circle cx="150" cy="84" r="4" fill="rgba(196,161,90,0.4)"/>
+        </svg>`,
+        feedback: {
+          tag: "Nivel 6 · C — El encuentro de frente",
+          title: "Ver y ser visto como acto de integración",
+          integrated: "Elegir el encuentro de frente como movimiento posible podría indicar que el sistema interno está orientado hacia la integración de algo —una parte de sí mismo, una relación, una dinámica— que hasta ahora se evitó mirar directamente. El reconocimiento mutuo, aunque sin contacto todavía, es el primer movimiento de la reconciliación.",
+          neuro: "El contacto visual bilateral activa los circuitos de mentalización y teoría de la mente —la capacidad de percibir al otro como sujeto. También activa el sistema de neuronas espejo de manera intensa. Neurológicamente, el encuentro de ojos representa uno de los actos de mayor regulación del sistema nervioso: la co-regulación. Elegir esta imagen puede indicar una necesidad o disponibilidad hacia el encuentro genuino.",
+          sistemic: "Desde la perspectiva sistémica, el encuentro de frente es el movimiento opuesto a la exclusión y a la negación. Ver al otro —ya sea una persona real, un ancestro excluido, o una parte de uno mismo que fue rechazada— es el comienzo de la restitución sistémica. No necesitan tocarse: el reconocimiento ya es el movimiento. Hellinger describía este momento como el inicio de la resolución.",
+          symbolic: "El encuentro de miradas es el arquetipo del Reconocimiento: uno de los momentos más cargados simbólicamente en la narrativa humana. No es unión —que requiere fusión— sino encuentro: dos presencias distintas que se ven tal como son. El símbolo de la luz entre ellos dice que el encuentro genera algo nuevo, algo que no existía cuando estaban separados."
+        }
+      }
+    ]
+  }
+];
+
+// =============================================
+// STATE
+// =============================================
+
+let currentLevel = 0;
+let choices = [];
+
+// =============================================
+// PROFILE GENERATION
+// =============================================
+
+function generateProfile(choices) {
+  const axes = choices.map(c => c.axis);
+  
+  // Count axis frequencies
+  const axisGroups = {
+    apertura: ['apertura'],
+    carga: ['carga'],
+    bloqueo: ['bloqueo'],
+    resistencia: ['resistencia'],
+    defensa: ['defensa'],
+    adaptacion: ['adaptacion'],
+    control: ['control'],
+    evitacion: ['evitacion'],
+    entrega: ['entrega'],
+    exclusion: ['exclusion'],
+    orden: ['orden'],
+    desequilibrio: ['desequilibrio'],
+    lealtad: ['lealtad'],
+    repeticion: ['repeticion'],
+    compensacion: ['compensacion'],
+    soltar: ['soltar'],
+    avanzar: ['avanzar'],
+    integrar: ['integrar']
+  };
+
+  // Dominant axis detection
+  const hasCarga = axes.includes('carga');
+  const hasLealtad = axes.includes('lealtad');
+  const hasRepeticion = axes.includes('repeticion');
+  const hasControl = axes.includes('control');
+  const hasEvitacion = axes.includes('evitacion');
+  const hasDefensa = axes.includes('defensa');
+  const hasExclusion = axes.includes('exclusion');
+  const hasDesequilibrio = axes.includes('desequilibrio');
+  const hasCompensacion = axes.includes('compensacion');
+  const hasEntrega = axes.includes('entrega');
+  const hasSoltar = axes.includes('soltar');
+  const hasAvanzar = axes.includes('avanzar');
+  const hasIntegrar = axes.includes('integrar');
+  const hasApertura = axes.includes('apertura');
+  const hasOrden = axes.includes('orden');
+
+  // Build profile based on combination patterns
+  let profile = {
+    axisTitle: "",
+    axisDesc: "",
+    systemicTitle: "",
+    systemicDesc: "",
+    neuroTitle: "",
+    neuroDesc: "",
+    conflictTitle: "",
+    conflictDesc: "",
+    resourceTitle: "",
+    resourceDesc: "",
+    moveTitle: "",
+    moveDesc: "",
+    movePhrase: ""
+  };
+
+  // AXIS DOMINANT
+  if (hasCarga && hasLealtad) {
+    profile.axisTitle = "Sobrecarga por lealtad sistémica";
+    profile.axisDesc = "El recorrido muestra una orientación marcada hacia llevar lo que pertenece al sistema —cargas que posiblemente no son propias pero que se adoptaron como forma de amor o de pertenencia. Este eje implica una alta capacidad de sostenimiento y también una fatiga de fondo que el sistema rara vez nombra.";
+  } else if (hasControl && hasDefensa) {
+    profile.axisTitle = "Control como estrategia de protección";
+    profile.axisDesc = "A lo largo del recorrido aparece una tendencia a mantener el dominio sobre el espacio y los vínculos como forma de seguridad. Esta orientación probablemente fue adaptativa en algún momento del sistema de origen y se convirtió en el modo por defecto de relacionarse con el entorno.";
+  } else if (hasEvitacion && hasRepeticion) {
+    profile.axisTitle = "Evitación de lo irrevocable en un patrón que se repite";
+    profile.axisDesc = "El recorrido revela una tendencia a postergar los movimientos definitivos, combinada con patrones que vuelven de forma cíclica. Esta combinación puede indicar que hay algo del sistema que aún no fue visto o integrado, y que mientras tanto el mismo escenario se reproduce de formas diversas.";
+  } else if (hasApertura && hasAvanzar) {
+    profile.axisTitle = "Movimiento genuino hacia lo nuevo";
+    profile.axisDesc = "El recorrido muestra una orientación clara hacia la expansión y el avance. Hay disponibilidad perceptiva y un movimiento interno ya en curso hacia territorio desconocido. El recurso de este eje es la confianza; el riesgo, avanzar sin integrar lo que quedó atrás.";
+  } else if (hasEntrega && hasSoltar) {
+    profile.axisTitle = "Disposición a la entrega consciente";
+    profile.axisDesc = "El recorrido revela una orientación hacia la rendición activa: no la derrota, sino el acto de confiar en que el suelo sostiene y de abrir las manos a lo que ya no necesita sostenerse. Este eje implica sabiduría acumulada y un sistema que ha aprendido —o está aprendiendo— a distinguir entre lo que le corresponde cargar y lo que puede soltar.";
+  } else if (hasDesequilibrio || hasCompensacion) {
+    profile.axisTitle = "Desequilibrio en el intercambio dar-recibir";
+    profile.axisDesc = "El recorrido señala una dinámica de desequilibrio en los intercambios: dar más de lo que se recibe, o compensar una deuda sistémica que no tiene nombre propio. Este eje genera vínculos intensos pero también agotamiento crónico.";
+  } else {
+    profile.axisTitle = "Tensión entre apertura y protección";
+    profile.axisDesc = "El recorrido muestra una dialéctica entre el impulso de abrirse al mundo y la necesidad de mantener cierta distancia protectora. Esta tensión es creativa cuando se hace consciente: señala el lugar donde el sistema está trabajando activamente.";
+  }
+
+  // SYSTEMIC
+  if (hasExclusion || (hasLealtad && hasRepeticion)) {
+    profile.systemicTitle = "Implicación con excluidos del sistema";
+    profile.systemicDesc = "El patrón de elecciones podría indicar una implicación con alguien que fue excluido del sistema familiar —alguien cuyo lugar no fue reconocido, cuya historia no se nombra. Esta implicación se expresa como una identificación inconsciente: comportamientos, emociones o destinos que no pertenecen a la propia historia pero que se sienten muy propios. El movimiento sistémico de integración sería reconocer a ese excluido con amor y devolverle su lugar.";
+  } else if (hasDesequilibrio || hasCompensacion) {
+    profile.systemicTitle = "Desequilibrio estructural en el dar y tomar";
+    profile.systemicDesc = "El recorrido señala una dinámica de intercambio desequilibrada, posiblemente aprendida en el sistema de origen. Puede manifestarse como la tendencia a dar más de lo que se puede sostener, o como dificultad para recibir sin sentir deuda. Esta dinámica busca, en términos sistémicos, una corrección que restablezca el flujo recíproco.";
+  } else if (hasOrden || (hasCarga && hasControl)) {
+    profile.systemicTitle = "Inversión del orden sistémico";
+    profile.systemicDesc = "El patrón de elecciones podría indicar que en algún momento del desarrollo hubo una inversión del orden natural: el hijo que cuidó al padre, el menor que asumió responsabilidades del mayor, quien sostuvo el sistema cuando los adultos no podían. Esta inversión genera capacidades extraordinarias y también un agotamiento de fondo que busca resolución.";
+  } else {
+    profile.systemicTitle = "Búsqueda del propio lugar en el sistema";
+    profile.systemicDesc = "El recorrido sugiere un movimiento activo en búsqueda del lugar propio —diferenciado del lugar que se ocupó en el sistema de origen. Esta búsqueda es el movimiento central de la adultez sistémica: ocupar el propio lugar con pertenencia, sin necesidad de negar ni de continuar el sistema de origen.";
+  }
+
+  // NEURO
+  if (hasControl || hasDefensa) {
+    profile.neuroTitle = "Hipervigilancia del entorno";
+    profile.neuroDesc = "El patrón de procesamiento observado a lo largo del recorrido podría indicar una activación sostenida del sistema de alerta. El cerebro aprendió a monitorear el entorno de forma constante como estrategia adaptativa. Esto se expresa como alta capacidad de anticipación, dificultad para el descanso genuino y tendencia a anticipar el peligro antes que el placer.";
+  } else if (hasEvitacion || hasRepeticion) {
+    profile.neuroTitle = "Activación de circuitos de evitación habitual";
+    profile.neuroDesc = "El procesamiento observado sugiere una tendencia a evitar los estímulos percibidos como de alto riesgo —lo irreversible, lo definitivo, el encuentro pleno. Neurológicamente, los circuitos del hábito reproducen esta estrategia porque fue efectiva en algún momento. La integración neurocognitiva comienza por hacer visible el patrón.";
+  } else if (hasCarga || hasLealtad) {
+    profile.neuroTitle = "Alta empatía somática y resonancia de mandatos";
+    profile.neuroDesc = "El sistema de neuronas espejo parece muy activo: hay una tendencia a absorber estados emocionales y mandatos del entorno como si fueran propios. Neurológicamente, esta alta permeabilidad es un recurso de conexión profunda, y al mismo tiempo un factor de sobrecarga cuando no se puede distinguir lo propio de lo ajeno.";
+  } else if (hasEntrega || hasSoltar || hasApertura) {
+    profile.neuroTitle = "Activación del sistema de seguridad y exploración";
+    profile.neuroDesc = "El recorrido muestra señales de activación del sistema nervioso parasimpático: apertura, disponibilidad, orientación hacia lo nuevo. Esto indica que el sistema nervioso no está en modo de emergencia sino en modo de integración y aprendizaje. Es una condición favorable para el cambio genuino.";
+  } else {
+    profile.neuroTitle = "Tensión entre evaluación y acción";
+    profile.neuroDesc = "El patrón de procesamiento observado sugiere una alta actividad en los circuitos de evaluación y deliberación. El cerebro procesa múltiples opciones antes de comprometerse con una dirección. Esto puede ser un recurso de reflexividad o un factor de parálisis, según el contexto.";
+  }
+
+  // CONFLICT
+  if (hasCarga && (hasDefensa || hasControl)) {
+    profile.conflictTitle = "La tensión entre sostener y soltar el control";
+    profile.conflictDesc = "El conflicto interno central que emerge del recorrido podría formularse así: hay una parte que sabe que no puede seguir cargando todo, y otra parte que no confía en que las cosas funcionen si no las sostiene activamente. Esta tensión agota porque mantiene al sistema en una posición de sobreesfuerzo crónico.";
+  } else if (hasEvitacion && (hasLealtad || hasRepeticion)) {
+    profile.conflictTitle = "La lealtad que impide el movimiento propio";
+    profile.conflictDesc = "El conflicto que emerge es la tensión entre el impulso hacia el propio camino y la lealtad inconsciente a algo del sistema de origen. Moverse puede sentirse como traición, aunque racionalmente se sepa que no lo es. Este conflicto no se resuelve con decisión voluntaria sino con reconocimiento sistémico.";
+  } else if (hasDesequilibrio || hasCompensacion) {
+    profile.conflictTitle = "La deuda que no tiene nombre pero que se paga igual";
+    profile.conflictDesc = "El conflicto central podría estar vinculado con una sensación de deuda o de desequilibrio en los intercambios —dar más de lo que se puede, o sentir que recibir genera obligación. Esta dinámica suele tener raíces en el sistema de origen más que en la historia personal.";
+  } else {
+    profile.conflictTitle = "La tensión entre pertenencia y diferenciación";
+    profile.conflictDesc = "El conflicto que emerge es la dialéctica universal entre pertenecer al sistema de origen y construir un lugar propio diferenciado. Ninguno de los dos movimientos cancela al otro: la integración ocurre cuando se puede hacer ambas cosas sin que una niegue a la otra.";
+  }
+
+  // RESOURCE
+  if (hasEntrega || hasSoltar) {
+    profile.resourceTitle = "Capacidad de rendición activa";
+    profile.resourceDesc = "A lo largo del recorrido aparece la capacidad de descansar, de confiar en el suelo, de abrir las manos. Esto no es un recurso menor: en un sistema que valora la acción sobre la quietud, la capacidad de rendición activa es un acto de profunda sabiduría corporal.";
+  } else if (hasApertura || hasAvanzar) {
+    profile.resourceTitle = "Orientación genuina hacia lo nuevo";
+    profile.resourceDesc = "El recorrido muestra una disponibilidad real para el cambio —no como huida sino como dirección. Este recurso es valioso porque no abunda: muchos sistemas internos se abren al cambio sólo cuando el dolor es suficientemente grande. Aquí parece haber una orientación más activa.";
+  } else if (hasIntegrar) {
+    profile.resourceTitle = "Disposición al encuentro y la integración";
+    profile.resourceDesc = "La elección del encuentro de frente como movimiento posible revela la disponibilidad para ver y ser visto —para el encuentro genuino sin fusión ni evitación. Este recurso es la base de cualquier proceso de integración real.";
+  } else if (hasResistencia || hasControl) {
+    profile.resourceTitle = "Capacidad de sostén y resistencia bajo presión";
+    profile.resourceDesc = "El recorrido muestra una gran capacidad de aguante y de sostenimiento. Las raíces son profundas. Este recurso ha permitido atravesar situaciones de alta exigencia sin colapsar, y puede transformarse —con conciencia— en fortaleza al servicio del movimiento propio más que de la resistencia al entorno.";
+  } else {
+    profile.resourceTitle = "Sensibilidad sistémica y profundidad perceptiva";
+    profile.resourceDesc = "A lo largo del recorrido aparece una capacidad notable de percibir las dimensiones más sutiles de las dinámicas —lo no dicho, lo que falta, los vínculos invisibles. Esta sensibilidad es un recurso valioso cuando está al servicio de la comprensión y no de la absorción.";
+  }
+
+  // MOVEMENT
+  if (hasSoltar) {
+    profile.moveTitle = "Reconocer lo que pertenece a cada uno y devolverlo con amor";
+    profile.moveDesc = "El movimiento posible que emerge de este recorrido es el de la liberación consciente: comenzar a distinguir qué cargas son propias y cuáles pertenecen al sistema, y encontrar la forma —simbólica o real— de devolver a cada uno lo que le corresponde. Este movimiento no se hace de una vez, sino en capas.";
+    profile.movePhrase = "\"Cuando puedo ver de quién es realmente el peso que llevo, puedo dejarlo descansar con amor —y yo también puedo descansar.\"";
+  } else if (hasAvanzar || hasApertura) {
+    profile.moveTitle = "Ocupar el propio lugar con presencia plena";
+    profile.moveDesc = "El movimiento que el recorrido señala es el de avanzar hacia el territorio propio: no huyendo de lo que fue, sino honrándolo y continuando. El primer paso ya está dado internamente. Lo que sigue es darle forma concreta en la vida.";
+    profile.movePhrase = "\"Puedo mirar hacia atrás con gratitud y hacia adelante con presencia: ambos movimientos son posibles al mismo tiempo.\"";
+  } else if (hasIntegrar) {
+    profile.moveTitle = "Encontrarse de frente con lo que se evitó mirar";
+    profile.moveDesc = "El movimiento posible implica un acto de reconocimiento: ver algo —o a alguien— que se ha evitado mirar directamente. No necesita ser un encuentro físico: puede ser un reconocimiento interno. La integración comienza cuando algo deja de estar excluido de la propia historia.";
+    profile.movePhrase = "\"Reconocer al que no vi, incluir al que excluí, y desde ahí ocupar mi lugar con más libertad.\"";
+  } else {
+    profile.moveTitle = "Reconocer el lugar propio en el sistema";
+    profile.moveDesc = "El movimiento posible que emerge es el de la diferenciación con pertenencia: encontrar el propio lugar —diferente del que se ocupó en el sistema de origen— sin necesidad de negar la raíz. Este movimiento es gradual y requiere repetición consciente.";
+    profile.movePhrase = "\"Reconocer mi lugar en el sistema me permite soltar cargas que no me corresponden y recibir lo que siempre me perteneció.\"";
+  }
+
+  return profile;
+}
+
+// =============================================
+// CORE LOGIC
+// =============================================
+
+function startExperience() {
+  showScreen('level-screen');
+  renderLevel(0);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function renderLevel(levelIdx) {
+  currentLevel = levelIdx;
+  const levelData = TREE[levelIdx];
+  
+  // Update header
+  document.getElementById('level-label').textContent = `Nivel ${levelData.level} · ${TREE.length}`;
+  document.getElementById('progress-fill').style.width = `${(levelIdx / TREE.length) * 100}%`;
+  document.getElementById('level-subtitle').textContent = levelData.subtitle;
+  document.getElementById('level-title').textContent = levelData.title;
+  
+  // Render cards
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  
+  levelData.options.forEach(opt => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-visual">${opt.visual}</div>
+      <div class="card-body">
+        <p class="card-letter">Imagen ${opt.letter}</p>
+        <h3 class="card-name">${opt.name}</h3>
+        <p class="card-desc">${opt.desc}</p>
+      </div>
+    `;
+    card.addEventListener('click', () => selectOption(opt));
+    grid.appendChild(card);
+  });
+}
+
+function selectOption(opt) {
+  choices.push({ level: currentLevel + 1, id: opt.id, axis: opt.axis, name: opt.name });
+  
+  // Show feedback
+  document.getElementById('fb-tag').textContent = opt.feedback.tag;
+  document.getElementById('fb-title').textContent = opt.feedback.title;
+  document.getElementById('fb-integrated').textContent = opt.feedback.integrated;
+  document.getElementById('fb-neuro').textContent = opt.feedback.neuro;
+  document.getElementById('fb-sistemic').textContent = opt.feedback.sistemic;
+  document.getElementById('fb-symbolic').textContent = opt.feedback.symbolic;
+  
+  const btnContinue = document.getElementById('btn-continue');
+  if (currentLevel < TREE.length - 1) {
+    btnContinue.textContent = 'Continuar al siguiente nivel';
+  } else {
+    btnContinue.textContent = 'Ver mi perfil integrador →';
+  }
+  
+  document.getElementById('feedback-overlay').classList.add('active');
+}
+
+function nextLevel() {
+  document.getElementById('feedback-overlay').classList.remove('active');
+  
+  if (currentLevel < TREE.length - 1) {
+    renderLevel(currentLevel + 1);
+  } else {
+    showProfile();
+  }
+}
+
+function showProfile() {
+  const profile = generateProfile(choices);
+  
+  // Fill profile
+  document.getElementById('profile-axis-title').textContent = profile.axisTitle;
+  document.getElementById('profile-subtitle').textContent = `Recorrido de ${choices.length} niveles completado`;
+  document.getElementById('p-axis').textContent = profile.axisTitle;
+  document.getElementById('p-axis-desc').textContent = profile.axisDesc;
+  document.getElementById('p-systemic').textContent = profile.systemicTitle;
+  document.getElementById('p-systemic-desc').textContent = profile.systemicDesc;
+  document.getElementById('p-neuro').textContent = profile.neuroTitle;
+  document.getElementById('p-neuro-desc').textContent = profile.neuroDesc;
+  document.getElementById('p-conflict').textContent = profile.conflictTitle;
+  document.getElementById('p-conflict-desc').textContent = profile.conflictDesc;
+  document.getElementById('p-resource').textContent = profile.resourceTitle;
+  document.getElementById('p-resource-desc').textContent = profile.resourceDesc;
+  document.getElementById('p-move').textContent = profile.moveTitle;
+  document.getElementById('p-move-desc').textContent = profile.moveDesc;
+  document.getElementById('p-move-phrase').textContent = profile.movePhrase;
+  
+  // Path summary chips
+  const summary = document.getElementById('path-summary');
+  summary.innerHTML = choices.map(c => 
+    `<div class="path-chip">Nivel ${c.level}: ${c.name}</div>`
+  ).join('');
+  
+  showScreen('profile');
+  document.getElementById('progress-fill').style.width = '100%';
+}
+
+function restart() {
+  choices = [];
+  currentLevel = 0;
+  showScreen('intro');
+}
+
+// Attach event listeners after DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+  var btnStart = document.getElementById('btn-start');
+  if (btnStart) btnStart.addEventListener('click', startExperience);
+
+  var btnContinue = document.getElementById('btn-continue');
+  if (btnContinue) btnContinue.addEventListener('click', nextLevel);
+
+  var btnRestart = document.getElementById('btn-restart-final');
+  if (btnRestart) btnRestart.addEventListener('click', restart);
+});
+</script>
+</body>
+</html>
